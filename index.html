@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RHAMZI STORE - 3D Experience</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- CSS STYLES -->
+    <style>
+        :root {
+            --primary-blue: #3b82f6;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            font-family: 'Inter', sans-serif; 
+            background: #050505; 
+        }
+
+        canvas { display: block; }
+
+        .glass-effect {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+        }
+
+        #loader {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            z-index: 100;
+            color: white;
+        }
+
+        .login-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        @keyframes floatText {
+            0% { transform: translateY(0px) translateX(-50%); opacity: 0.7; }
+            50% { 
+                transform: translateY(-15px) translateX(-50%); 
+                opacity: 1; 
+                text-shadow: 0 0 30px rgba(59, 130, 246, 0.6); 
+            }
+            100% { transform: translateY(0px) translateX(-50%); opacity: 0.7; }
+        }
+
+        .welcome-text {
+            position: fixed;
+            top: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 4rem;
+            font-weight: 900;
+            letter-spacing: -0.05em;
+            text-align: center;
+            pointer-events: none;
+            z-index: 5;
+            white-space: nowrap;
+            animation: floatText 4s ease-in-out infinite;
+            text-transform: uppercase;
+            -webkit-text-stroke: 1px rgba(255,255,255,0.1);
+        }
+
+        .contact-dropdown {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 0.5rem;
+            width: 240px;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            z-index: 60;
+        }
+
+        .contact-group:hover .contact-dropdown,
+        .contact-group.active .contact-dropdown {
+            display: block;
+        }
+
+        #cart-items::-webkit-scrollbar {
+            width: 4px;
+        }
+        #cart-items::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .welcome-text { font-size: 2rem; top: 20%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LAYAR PEMUATAN -->
+    <div id="loader">Memuat Pengalaman 3D RHAMZI STORE...</div>
+
+    <!-- TEKS SELAMAT DATANG DI LATAR -->
+    <div class="welcome-text">
+        Welcome to <br>
+        <span class="text-blue-500">Rhamzi Store</span>
+    </div>
+
+    <!-- HEADER / NAVIGASI -->
+    <header class="fixed top-0 left-0 w-full p-6 flex justify-between items-start z-10 pointer-events-none">
+        <div class="pointer-events-auto">
+            <h1 class="text-white text-3xl font-black tracking-tighter">RHAMZI STORE</h1>
+        </div>
+        
+        <div class="flex items-center gap-4 pointer-events-auto">
+            <!-- DROPDOWN KONTAK LAYANAN -->
+            <div class="relative contact-group" id="contact-menu">
+                <button onclick="UI.toggleContactMenu()" class="text-white hover:text-blue-400 transition text-sm font-medium px-4 py-2 border border-white/20 rounded-full hover:border-blue-400 flex items-center gap-2 bg-black/40 backdrop-blur-sm">
+                    Layanan Kontak <span class="text-[10px]">▼</span>
+                </button>
+                <div class="contact-dropdown glass-effect border border-white/10 shadow-2xl p-2 space-y-1">
+                    <!-- WhatsApp - Nomor Diperbarui -->
+                    <a href="https://wa.me/6285314314149" target="_blank" class="flex items-center gap-4 px-4 py-3 text-sm text-white hover:bg-green-500/20 rounded-xl transition-all active:scale-95">
+                        <svg class="w-6 h-6 fill-green-500" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+                        <span class="flex flex-col">
+                            <span class="font-bold">WhatsApp</span>
+                            <span class="text-[10px] text-gray-400">0853-1431-4149</span>
+                        </span>
+                    </a>
+                    <!-- Instagram - Profil @rhzinrhkm -->
+                    <a href="https://instagram.com/rhzinrhkm" target="_blank" class="flex items-center gap-4 px-4 py-3 text-sm text-white hover:bg-pink-500/20 rounded-xl transition-all active:scale-95">
+                        <svg class="w-6 h-6 fill-pink-500" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                        <span class="flex flex-col">
+                            <span class="font-bold">Instagram</span>
+                            <span class="text-[10px] text-gray-400">@rhzinrhkm</span>
+                        </span>
+                    </a>
+                    <!-- Shopee -->
+                    <a href="https://shopee.co.id/rhamzistore" target="_blank" class="flex items-center gap-4 px-4 py-3 text-sm text-white hover:bg-orange-600/20 rounded-xl transition-all active:scale-95">
+                        <svg class="w-6 h-6 fill-orange-500" viewBox="0 0 24 24"><path d="M21.1 7.1L19 4.2c-.3-.4-.8-.7-1.3-.7h-11.4c-.5 0-1 .3-1.3.7L3 7.1c-.4.5-.4 1.2 0 1.7l8.2 11.2c.4.5 1.2.5 1.6 0l8.3-11.2c.3-.5.3-1.2 0-1.7zM12 18.5L5.1 9h13.8L12 18.5z"/><circle cx="12" cy="13" r="2.5"/></svg>
+                        <span class="flex flex-col">
+                            <span class="font-bold">Shopee</span>
+                            <span class="text-[10px] text-gray-400">Belanja Online</span>
+                        </span>
+                    </a>
+                    <!-- TikTok - Profil @rzzi_nh -->
+                    <a href="https://tiktok.com/@rzzi_nh" target="_blank" class="flex items-center gap-4 px-4 py-3 text-sm text-white hover:bg-white/10 rounded-xl transition-all active:scale-95">
+                        <svg class="w-6 h-6 fill-white" viewBox="0 0 24 24"><path d="M12.525.02c1.31 0 2.591.21 3.794.602V4.7a5.09 5.09 0 0 1-2.219-.507V16.2a5.22 5.22 0 1 1-5.22-5.22c.51 0 1 .07 1.463.21V7.39c-.475-.072-.957-.109-1.463-.109a9.13 9.13 0 1 0 9.13 9.13V5.41a9.06 9.06 0 0 0 5.471 1.832V3.34a5.21 5.21 0 0 1-5.21-5.21V.02h-5.746z"/></svg>
+                        <span class="flex flex-col">
+                            <span class="font-bold">TikTok</span>
+                            <span class="text-[10px] text-gray-400">@rzzi_nh</span>
+                        </span>
+                    </a>
+                </div>
+            </div>
+
+            <button onclick="UI.toggleLoginModal()" class="text-white hover:text-blue-400 transition text-sm font-medium px-4 py-2 border border-white/20 rounded-full hover:border-blue-400 pointer-events-auto">
+                Masuk
+            </button>
+
+            <button onclick="UI.toggleCart()" class="glass-effect text-white px-6 py-3 rounded-full flex items-center gap-2 hover:bg-white hover:text-black transition pointer-events-auto">
+                <span>🛒 Keranjang</span>
+                <span id="cart-count" class="bg-blue-600 text-xs px-2 py-1 rounded-full font-bold">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MODAL & PANEL UI -->
+    <div id="login-modal" class="login-modal px-4">
+        <div class="glass-effect w-full max-w-md p-8 rounded-3xl text-white relative">
+            <button onclick="UI.toggleLoginModal()" class="absolute top-4 right-6 text-2xl text-gray-400 hover:text-white">×</button>
+            <h2 class="text-3xl font-black mb-2 text-center">Selamat Datang</h2>
+            <p class="text-gray-400 mb-8 text-sm text-center">Masuk ke akun RHAMZI STORE Anda</p>
+            <form onsubmit="UI.handleLogin(event)" class="space-y-4">
+                <input type="email" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition" placeholder="Email">
+                <input type="password" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition" placeholder="Kata Sandi">
+                <button type="submit" id="login-submit-btn" class="w-full bg-blue-600 hover:bg-blue-500 py-4 rounded-xl font-bold transition mt-4 shadow-lg shadow-blue-900/20">Masuk</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="info-panel" class="fixed bottom-10 left-1/2 -translate-x-1/2 glass-effect p-6 rounded-2xl text-white w-80 opacity-0 transition-opacity duration-500 z-10 pointer-events-none">
+        <h3 id="prod-name" class="text-xl font-bold mb-1">Nama Produk</h3>
+        <p id="prod-price" class="text-blue-400 font-mono mb-4">Rp 0</p>
+        <button id="add-btn" class="w-full bg-white text-black font-bold py-2 rounded-lg hover:bg-blue-400 transition">Tambah ke Keranjang</button>
+    </div>
+
+    <div id="cart-sidebar" class="fixed top-0 right-0 h-full w-96 glass-effect translate-x-full transition-transform duration-300 z-20 p-6 text-white flex flex-col shadow-2xl">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-2xl font-bold">🛒 Keranjang</h2>
+            <button onclick="UI.toggleCart()" class="text-gray-400 hover:text-white p-2">✕</button>
+        </div>
+        <div id="cart-items" class="flex-grow overflow-y-auto space-y-4 pr-2">
+            <div id="empty-cart-msg" class="text-center text-gray-500 py-20">Keranjang Anda kosong</div>
+        </div>
+        <div class="pt-6 border-t border-white/10 mt-4 bg-black/20 p-4 rounded-2xl">
+            <div class="flex justify-between mb-6">
+                <span class="text-gray-400">Total Harga</span>
+                <span id="cart-total" class="font-bold text-2xl text-blue-400">Rp 0</span>
+            </div>
+            <button onclick="UI.checkout()" class="w-full bg-blue-600 py-4 rounded-xl font-bold hover:bg-blue-500 transition">Beli Sekarang</button>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        const productData = [
+            { id: 1, name: "Oversized Tee Black", price: 185000, color: 0x333333, pos: { x: -5, y: 0, z: 0 } },
+            { id: 2, name: "Essential Hoodie Blue", price: 350000, color: 0x3b82f6, pos: { x: -2, y: 1, z: 2 } },
+            { id: 3, name: "Harrington Jacket", price: 425000, color: 0x885522, pos: { x: 2, y: 0, z: -1 } },
+            { id: 4, name: "Flannel Shirt Red", price: 210000, color: 0xff4444, pos: { x: 5, y: -0.5, z: 1 } }
+        ];
+
+        let state = {
+            cart: [],
+            selectedProduct: null,
+            scene: null,
+            camera: null,
+            renderer: null,
+            raycaster: new THREE.Raycaster(),
+            mouse: new THREE.Vector2(),
+            products: []
+        };
+
+        const Engine3D = {
+            init() {
+                state.scene = new THREE.Scene();
+                state.scene.fog = new THREE.FogExp2(0x050505, 0.1);
+                state.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                state.camera.position.set(0, 1, 10);
+                state.renderer = new THREE.WebGLRenderer({ antialias: true });
+                state.renderer.setSize(window.innerWidth, window.innerHeight);
+                state.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                document.body.appendChild(state.renderer.domElement);
+                this.addLights();
+                this.addEnvironment();
+                this.loadProducts();
+                window.addEventListener('mousemove', this.onMouseMove.bind(this));
+                window.addEventListener('mousedown', this.onMouseDown.bind(this));
+                window.addEventListener('resize', this.onWindowResize.bind(this));
+                document.getElementById('loader').style.display = 'none';
+                this.animate();
+            },
+            addLights() {
+                const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+                const point = new THREE.PointLight(0xffffff, 1.2);
+                point.position.set(10, 10, 10);
+                state.scene.add(ambient, point);
+            },
+            addEnvironment() {
+                const grid = new THREE.GridHelper(50, 50, 0x222222, 0x111111);
+                grid.position.y = -2;
+                state.scene.add(grid);
+            },
+            loadProducts() {
+                productData.forEach(data => {
+                    const group = new THREE.Group();
+                    group.position.set(data.pos.x, data.pos.y, data.pos.z);
+                    group.userData = data;
+                    const mesh = new THREE.Mesh(
+                        new THREE.BoxGeometry(1.2, 1.8, 0.4),
+                        new THREE.MeshPhongMaterial({ color: data.color, shininess: 100, emissive: data.color, emissiveIntensity: 0.2 })
+                    );
+                    group.add(mesh);
+                    const ring = new THREE.Mesh(
+                        new THREE.TorusGeometry(1, 0.01, 16, 100),
+                        new THREE.MeshBasicMaterial({ color: data.color, transparent: true, opacity: 0.5 })
+                    );
+                    ring.rotation.x = Math.PI / 2; ring.position.y = -1.2;
+                    group.add(ring);
+                    state.scene.add(group);
+                    state.products.push(group);
+                });
+            },
+            onMouseMove(event) {
+                state.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+                state.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            },
+            onMouseDown(event) {
+                if (event.target.closest('#contact-menu') || event.target.closest('#cart-sidebar') || event.target.closest('#login-modal') || event.target.closest('header')) return;
+                state.raycaster.setFromCamera(state.mouse, state.camera);
+                const intersects = state.raycaster.intersectObjects(state.products, true);
+                if (intersects.length > 0) {
+                    let obj = intersects[0].object;
+                    while(obj.parent && !obj.userData.id) { obj = obj.parent; }
+                    UI.selectProduct(obj.userData);
+                } else {
+                    UI.deselectProduct();
+                }
+            },
+            onWindowResize() {
+                state.camera.aspect = window.innerWidth / window.innerHeight;
+                state.camera.updateProjectionMatrix();
+                state.renderer.setSize(window.innerWidth, window.innerHeight);
+            },
+            animate() {
+                requestAnimationFrame(Engine3D.animate);
+                const time = Date.now() * 0.001;
+                state.products.forEach((group, i) => {
+                    group.rotation.y += 0.005;
+                    group.position.y += Math.sin(time + i) * 0.002;
+                    const targetScale = (state.selectedProduct && state.selectedProduct.id === group.userData.id) ? 1.1 : 1;
+                    group.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
+                });
+                state.camera.position.x += (state.mouse.x * 2 - state.camera.position.x) * 0.05;
+                state.camera.lookAt(0, 0, 0);
+                state.renderer.render(state.scene, state.camera);
+            }
+        };
+
+        const UI = {
+            toggleContactMenu() {
+                document.getElementById('contact-menu').classList.toggle('active');
+            },
+            toggleLoginModal() {
+                const modal = document.getElementById('login-modal');
+                modal.style.display = (modal.style.display === 'flex') ? 'none' : 'flex';
+            },
+            handleLogin(e) {
+                e.preventDefault();
+                const btn = document.getElementById('login-submit-btn');
+                btn.innerText = "Memproses...";
+                setTimeout(() => { this.toggleLoginModal(); btn.innerText = "Masuk"; }, 1000);
+            },
+            selectProduct(data) {
+                state.selectedProduct = data;
+                const panel = document.getElementById('info-panel');
+                document.getElementById('prod-name').innerText = data.name;
+                document.getElementById('prod-price').innerText = "Rp " + data.price.toLocaleString('id-ID');
+                document.getElementById('add-btn').onclick = () => this.addToCart(data);
+                panel.style.opacity = '1'; panel.style.pointerEvents = 'auto';
+            },
+            deselectProduct() {
+                state.selectedProduct = null;
+                const panel = document.getElementById('info-panel');
+                panel.style.opacity = '0'; panel.style.pointerEvents = 'none';
+            },
+            addToCart(data) {
+                const existing = state.cart.find(item => item.id === data.id);
+                if (existing) { existing.qty += 1; } else { state.cart.push({ ...data, qty: 1 }); }
+                this.updateCartUI();
+            },
+            updateCartUI() {
+                const container = document.getElementById('cart-items');
+                container.innerHTML = '';
+                let total = 0; let totalQty = 0;
+                if (state.cart.length === 0) { container.innerHTML = '<div class="text-center text-gray-500 py-20">Keranjang Anda kosong</div>'; }
+                state.cart.forEach((item, index) => {
+                    total += item.price * item.qty; totalQty += item.qty;
+                    const div = document.createElement('div');
+                    div.className = 'bg-white/5 p-4 rounded-xl border border-white/5 flex justify-between items-center';
+                    div.innerHTML = `<div><p class="font-bold text-sm">${item.name}</p><p class="text-xs text-blue-400">x${item.qty}</p></div><p class="font-bold">Rp ${(item.price * item.qty).toLocaleString('id-ID')}</p>`;
+                    container.appendChild(div);
+                });
+                document.getElementById('cart-count').innerText = totalQty;
+                document.getElementById('cart-total').innerText = "Rp " + total.toLocaleString('id-ID');
+            },
+            toggleCart() { document.getElementById('cart-sidebar').classList.toggle('translate-x-full'); },
+            checkout() { if (state.cart.length > 0) alert("Pesanan diterima!"); state.cart = []; this.updateCartUI(); this.toggleCart(); }
+        };
+
+        window.onload = () => Engine3D.init();
+    </script>
+</body>
+</html>
